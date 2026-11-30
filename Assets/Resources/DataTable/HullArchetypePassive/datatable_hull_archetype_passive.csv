@@ -16,8 +16,8 @@ argus,2,scout_success,100,HullArchetypePassive_argus_2,scout_slot,1,self
 argus,3,scout_success,3000,HullArchetypePassive_argus_3,scout_slot,1,self
 argus,4,zone_run_clear,20,HullArchetypePassive_argus_4,scout_chance,10,fleet
 colossus,1,damage_taken_cumulative,0,HullArchetypePassive_colossus_1,ship_health_percent,100,self
-colossus,2,damage_taken_cumulative,5000,HullArchetypePassive_colossus_2,unlock_interceptor,1,self
-colossus,3,damage_taken_cumulative,500000,HullArchetypePassive_colossus_3,unlock_shield,1,self
+colossus,2,damage_taken_cumulative,10000,HullArchetypePassive_colossus_2,unlock_interceptor,1,self
+colossus,3,damage_taken_cumulative,50000,HullArchetypePassive_colossus_3,unlock_shield,1,self
 colossus,4,zone_run_clear,30,HullArchetypePassive_colossus_4,ship_health_percent,50,fleet
 leviathan,1,fleet_resource_saved,0,HullArchetypePassive_leviathan_1,resource_cost_reduction_percent,25,fleet
 leviathan,2,fleet_resource_saved,10000,HullArchetypePassive_leviathan_2,resource_cost_reduction_percent;beam_attack_percent;missile_attack_percent;hangar_attack_percent,25;10;10;10,fleet

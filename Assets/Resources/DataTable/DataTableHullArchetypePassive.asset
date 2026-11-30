@@ -152,7 +152,7 @@ MonoBehaviour:
   - hullArchetype: colossus
     stage: 2
     counterType: damage_taken_cumulative
-    threshold: 5000
+    threshold: 10000
     descriptionKey: HullArchetypePassive_colossus_2
     effectType: unlock_interceptor
     effectValue: 1
@@ -160,7 +160,7 @@ MonoBehaviour:
   - hullArchetype: colossus
     stage: 3
     counterType: damage_taken_cumulative
-    threshold: 500000
+    threshold: 50000
     descriptionKey: HullArchetypePassive_colossus_3
     effectType: unlock_shield
     effectValue: 1
