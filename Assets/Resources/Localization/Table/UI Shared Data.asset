@@ -823,10 +823,6 @@ MonoBehaviour:
     m_Key: UIAchievement_FindNextButton
     m_Metadata:
       m_Items: []
-  - m_Id: 82465825474084864
-    m_Key: UIAchievement_HideCompletedToggle
-    m_Metadata:
-      m_Items: []
   - m_Id: 98858372916183040
     m_Key: UIAchievement_TabDaily
     m_Metadata:

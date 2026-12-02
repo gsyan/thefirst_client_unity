@@ -28,11 +28,8 @@ public class UIPanelAchievement : UIPanelBase
     [SerializeField] private TMP_Text m_claimAllButtonText;
     [SerializeField] private Button m_findNextUnclaimedButton;
     [SerializeField] private TMP_Text m_findNextUnclaimedButtonText;
-    [SerializeField] private ToggleButton m_hideCompletedToggle; // 수령까지 완전히 끝난 업적을 목록에서 숨김(미수령 보상은 항상 노출)
 
-    private const string k_hideCompletedPrefKey = "UIPanelAchievement_HideCompleted";
     private static readonly Color k_tabUnselectedColor = new Color(0.5f, 0.5f, 0.5f, 1f);
-    private bool m_hideCompleted;
 
     // 영구 업적 카테고리 표시 순서 — 아키타입 업적은 이 뒤에 아키타입별 묶음으로 표시
     private static readonly EAchievementConditionType[] k_categoryOrder =
@@ -52,6 +49,7 @@ public class UIPanelAchievement : UIPanelBase
     {
         public bool isHeader;
         public string groupKey; // 조건 타입 이름 또는 함체 아키타입
+        public string chainKey; // 표시 규칙용 묶음 키(GetChainKey) — 목록 생성 시 한 번만 계산
         public string headerLabel;
         public bool headerHasUnclaimed; // 헤더 전용 — 이 카테고리 안에 완료+미수령 항목이 있는지
         public AchievementData data;
@@ -61,7 +59,11 @@ public class UIPanelAchievement : UIPanelBase
     }
 
     private readonly List<AchievementListEntry> m_flattenedList = new(); // 영구 업적(헤더+항목)
-    private readonly List<int> m_visibleIndices = new(); // 스크롤뷰 dataIndex → m_flattenedList 인덱스 매핑(완료 숨기기 필터 반영본)
+    private readonly List<int> m_visibleIndices = new(); // 스크롤뷰 dataIndex → m_flattenedList 인덱스 매핑(묶음별 표시 규칙 반영본)
+    private readonly HashSet<int> m_nextTargetIndices = new(); // 묶음별 다음 목표 항목(m_flattenedList 인덱스) — RebuildVisibleIndices마다 재계산
+    private readonly Dictionary<string, int> m_chainBestIndex = new();   // BuildNextTargetIndices 작업용 — 묶음 키 → 다음 목표 인덱스
+    private readonly Dictionary<string, int> m_chainBestOrder = new();   // 묶음 키 → 다음 목표 순서값(문턱/존 번호)
+    private readonly HashSet<string> m_chainHasUnclaimed = new();        // 미수령 보상이 있는 묶음 키
     private readonly List<AchievementListEntry> m_dailyEntries = new(); // 오늘의 일일퀘스트(쉬움/중간/어려움 순)
     private readonly List<UIAchievementRow> m_dailyRows = new(); // m_dailyRowsParent의 자식 행(Awake에서 수집)
     private int m_dailyStreakDays; // 서버가 내려준 오늘 보상 적용 연속 일수
@@ -96,14 +98,6 @@ public class UIPanelAchievement : UIPanelBase
             CommonUtility.SetUILocText(m_claimAllButtonText, "UIAchievement_ClaimAllButton");
         if (m_findNextUnclaimedButtonText != null)
             CommonUtility.SetUILocText(m_findNextUnclaimedButtonText, "UIAchievement_FindNextButton");
-
-        if (m_hideCompletedToggle != null)
-        {
-            m_hideCompletedToggle.SetTexts("UIAchievement_HideCompletedToggle", "");
-            m_hideCompleted = PlayerPrefs.GetInt(k_hideCompletedPrefKey, 1) == 1; // 기본값 켜짐
-            m_hideCompletedToggle.SetSelected(m_hideCompleted);
-            m_hideCompletedToggle.button.onClick.AddListener(OnHideCompletedToggleClicked);
-        }
     }
 
     private void OnDestroy()
@@ -160,19 +154,6 @@ public class UIPanelAchievement : UIPanelBase
         // 업적 탭이 비활성이면 스크롤뷰 Awake 전이라 초기화 불가 — 탭이 열릴 때 SelectTab에서 다시 호출됨
         if (m_scrollView.gameObject.activeInHierarchy == false) return;
         m_scrollView.Initialize(m_visibleIndices.Count, m_rowPrefab.gameObject);
-    }
-
-    private void OnHideCompletedToggleClicked()
-    {
-        SoundManager.Instance.PlayFX(EFx.Button_Clicked, retrigger: true);
-
-        m_hideCompleted = m_hideCompleted == false;
-        m_hideCompletedToggle.SetSelected(m_hideCompleted);
-        PlayerPrefs.SetInt(k_hideCompletedPrefKey, m_hideCompleted ? 1 : 0);
-        PlayerPrefs.Save();
-
-        RebuildVisibleIndices();
-        RefreshScrollView();
     }
 
     // 다른 화면(함체 언락 등)에서 업적포인트가 바뀌면 이 패널이 열려있지 않아도 안전하게 호출됨
@@ -333,11 +314,12 @@ public class UIPanelAchievement : UIPanelBase
         m_streakBanner.Refresh(m_dailyStreakDays, isTodayCompleted);
     }
 
-    // m_hideCompleted가 켜져 있으면 "완료 + 전부 수령됨"(IsEntryUnclaimed == false)인 항목을 걸러냄 —
-    // 미수령 보상(VIP 전용 미수령 포함)은 절대 숨기지 않음. 헤더는 그 카테고리에 보일 항목이 하나도 없으면 같이 숨김
+    // 묶음(같은 조건 종류+대상, 특정 존 클리어는 존 번호 순 하나의 묶음) 단위로 보일 항목만 고름 — 미수령 보상은 항상 표시,
+    // 묶음에 미수령이 없으면 미완료 중 가장 낮은 단계 하나만(다음 목표). 헤더는 그 카테고리에 보일 항목이 하나도 없으면 같이 숨김
     private void RebuildVisibleIndices()
     {
         m_visibleIndices.Clear();
+        BuildNextTargetIndices();
 
         int headerIndex = -1;
         bool headerHasVisibleItem = false;
@@ -355,9 +337,9 @@ public class UIPanelAchievement : UIPanelBase
                 continue;
             }
 
-            bool isCompleted = entry.currentValue >= entry.data.threshold
-                && IsEntryUnclaimed(entry.currentValue, entry.data.threshold, entry.isClaimed, entry.isVipClaimed) == false;
-            if (m_hideCompleted == true && isCompleted == true) continue;
+            bool isUnclaimed = IsEntryUnclaimed(entry.currentValue, entry.data.threshold, entry.isClaimed, entry.isVipClaimed);
+            bool isNextTarget = m_nextTargetIndices.Contains(i);
+            if (isUnclaimed == false && isNextTarget == false) continue;
 
             headerHasVisibleItem = true;
             m_visibleIndices.Add(i);
@@ -367,6 +349,77 @@ public class UIPanelAchievement : UIPanelBase
             m_visibleIndices.Add(headerIndex);
 
         m_visibleIndices.Sort();
+    }
+
+    // 묶음별 "다음 목표" 항목 인덱스(m_flattenedList 기준)를 m_nextTargetIndices에 채움
+    // - 일반 묶음: 묶음에 미수령이 없을 때만 미완료 중 순서값(단계 문턱, 특정 존 클리어는 존 번호)이 가장 낮은 1개
+    // - 존 완전 클리어: 아직 안 깬 가장 낮은 존 번호 이하에서 완전 클리어하지 않은 존 전부(미수령 여부와 무관)
+    private void BuildNextTargetIndices()
+    {
+        m_nextTargetIndices.Clear();
+        m_chainBestIndex.Clear();
+        m_chainBestOrder.Clear();
+        m_chainHasUnclaimed.Clear();
+
+        for (int i = 0; i < m_flattenedList.Count; i++)
+        {
+            AchievementListEntry entry = m_flattenedList[i];
+            if (entry.isHeader == true) continue;
+            if (entry.data.conditionType == EAchievementConditionType.ZoneFullClear) continue;
+
+            string chainKey = entry.chainKey;
+            if (IsEntryUnclaimed(entry.currentValue, entry.data.threshold, entry.isClaimed, entry.isVipClaimed) == true)
+                m_chainHasUnclaimed.Add(chainKey);
+
+            bool isIncomplete = entry.currentValue < entry.data.threshold;
+            if (isIncomplete == false) continue;
+
+            int order = GetChainOrder(entry.data);
+            bool hasBest = m_chainBestOrder.TryGetValue(chainKey, out int bestOrder);
+            if (hasBest == true && bestOrder <= order) continue;
+
+            m_chainBestOrder[chainKey] = order;
+            m_chainBestIndex[chainKey] = i;
+        }
+
+        foreach (KeyValuePair<string, int> pair in m_chainBestIndex)
+        {
+            if (m_chainHasUnclaimed.Contains(pair.Key) == true) continue;
+            m_nextTargetIndices.Add(pair.Value);
+        }
+
+        // 특정 존 클리어 묶음의 다음 목표 존 번호 = 아직 안 깬 가장 낮은 존(전부 깼으면 제한 없음)
+        string zoneClearChainKey = EAchievementConditionType.ZoneClearSpecific.ToString();
+        bool hasUnclearedZone = m_chainBestOrder.TryGetValue(zoneClearChainKey, out int lowestUnclearedZone);
+        int fullClearZoneLimit = hasUnclearedZone == true ? lowestUnclearedZone : int.MaxValue;
+
+        for (int i = 0; i < m_flattenedList.Count; i++)
+        {
+            AchievementListEntry entry = m_flattenedList[i];
+            if (entry.isHeader == true || entry.data.conditionType != EAchievementConditionType.ZoneFullClear) continue;
+
+            bool isIncomplete = entry.currentValue < entry.data.threshold;
+            int zoneNumber = GetChainOrder(entry.data);
+            if (isIncomplete == true && zoneNumber <= fullClearZoneLimit)
+                m_nextTargetIndices.Add(i);
+        }
+    }
+
+    // 묶음 키 — 특정 존 클리어는 존마다 업적이 따로라 조건 종류 하나로 묶음, 나머지는 조건 종류+대상
+    private string GetChainKey(AchievementData data)
+    {
+        if (data.conditionType == EAchievementConditionType.ZoneClearSpecific)
+            return data.conditionType.ToString();
+        return data.conditionType.ToString() + "|" + data.conditionParam;
+    }
+
+    // 묶음 안 순서값 — 존 업적은 존 번호(conditionParam), 나머지는 단계 문턱
+    private int GetChainOrder(AchievementData data)
+    {
+        bool isZoneAchievement = data.conditionType == EAchievementConditionType.ZoneClearSpecific || data.conditionType == EAchievementConditionType.ZoneFullClear;
+        if (isZoneAchievement == true && int.TryParse(data.conditionParam, out int zoneNumber) == true)
+            return zoneNumber;
+        return data.threshold;
     }
 
     private void BuildFlattenedList(Dictionary<string, AchievementStatus> statusById)
@@ -419,6 +472,7 @@ public class UIPanelAchievement : UIPanelBase
             {
                 isHeader = false,
                 groupKey = groupKey,
+                chainKey = GetChainKey(data),
                 data = data,
                 currentValue = currentValue,
                 isClaimed = isClaimed,
