@@ -63,6 +63,8 @@ public class DataTableRewardCard : ScriptableObject
                 value1 = data.value1,
                 value2 = data.value2,
                 weight = data.weight,
+                baseMineralCost = data.baseMineralCost, // 서버가 구매 가격을 직접 계산/검증
+                mineralCostStep = data.mineralCostStep,
             });
         }
 

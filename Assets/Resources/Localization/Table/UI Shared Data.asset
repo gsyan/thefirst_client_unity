@@ -1199,6 +1199,66 @@ MonoBehaviour:
     m_Key: UIVipStatus_PurchasePrice
     m_Metadata:
       m_Items: []
+  - m_Id: 107695855829385216
+    m_Key: UIPopupShop_Title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 107695855900688384
+    m_Key: UIPopupShop_Owned
+    m_Metadata:
+      m_Items: []
+  - m_Id: 107695855900688385
+    m_Key: UIPopupShop_Buy
+    m_Metadata:
+      m_Items: []
+  - m_Id: 107695855900688386
+    m_Key: UIPopupShop_PurchaseComplete
+    m_Metadata:
+      m_Items: []
+  - m_Id: 107695855900688387
+    m_Key: UIPopupShop_PurchaseFailed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 107695855900688388
+    m_Key: UIPopupShop_PermHullHealth_Name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 107695855900688389
+    m_Key: UIPopupShop_PermHullHealth_Desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 107695855900688390
+    m_Key: UIPopupShop_PermResourceX2_Name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 107695855900688391
+    m_Key: UIPopupShop_PermResourceX2_Desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 107695855900688392
+    m_Key: UIPopupShop_PermRerollMax_Name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 107695855900688393
+    m_Key: UIPopupShop_PermRerollMax_Desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 107695855900688394
+    m_Key: UIPopupAchievementPointShop_Title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 107695855900688395
+    m_Key: UIPopupAchievementPointShop_Owned
+    m_Metadata:
+      m_Items: []
+  - m_Id: 107695855900688396
+    m_Key: UIPopupAchievementPointShop_PackName
+    m_Metadata:
+      m_Items: []
+  - m_Id: 107695855900688397
+    m_Key: UIPopupAchievementPointShop_PackDesc
+    m_Metadata:
+      m_Items: []
   - m_Id: 46124173268746241
     m_Key: UIPopupMessage_Logout
     m_Metadata:

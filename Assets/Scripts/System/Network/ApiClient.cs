@@ -732,6 +732,11 @@ public class ApiClient
         return await PostAsync<VipStatusResponse>("/iap/vip/purchase", request);
     }
 
+    public async Task<ApiResponse<IapPurchaseResponse>> PurchaseIapProductAsync(IapPurchaseRequest request)
+    {
+        return await PostAsync<IapPurchaseResponse>("/iap/purchase", request);
+    }
+
     public async Task<ApiResponse<VipStatusResponse>> GetVipStatusAsync()
     {
         return await GetAsync<VipStatusResponse>("/iap/vip/status");

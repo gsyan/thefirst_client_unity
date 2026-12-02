@@ -67,7 +67,9 @@ public static class ShipStatGaugeBuilder
 
         if (includeBodyStats == true)
         {
-            entries.Add(MakeNumericStat(loc.Get("UIFleet_Stats_Health"), stats.health * healthMultiplier, healthBuffMult));
+            float baseHealth = stats.health * healthMultiplier;
+            float iapHealthBonus = GetIapHullHealthBonus(upgradeArchetype);
+            entries.Add(MakeNumericStatWithFlatBonus(loc.Get("UIFleet_Stats_Health"), baseHealth, iapHealthBonus, healthBuffMult));
             entries.Add(MakeNumericStat(loc.Get("UIFleet_Stats_TurnRate"), stats.turnRate));
             entries.Add(MakeNumericStat(loc.Get("UIFleet_Stats_Repair"), stats.repair * healthMultiplier, passiveRepairMult));
         }
@@ -161,6 +163,25 @@ public static class ShipStatGaugeBuilder
     }
 
     // buffMultiplier: 보상카드 지속버프 배율(기본 1=버프 없음) — value에 곱해 최종값을 만들고, 늘어난 만큼은 buffDiffText로 별도 표시
+    // 영구 상품 perm_hull_health 체력 가산 — 내 함선 열람(upgradeArchetype 지정)일 때만 표시값에 반영(실제 적용은 ModuleHull, 탐사 전투만)
+    private static float GetIapHullHealthBonus(string upgradeArchetype)
+    {
+        if (string.IsNullOrEmpty(upgradeArchetype) == true) return 0f;
+        Commander commander = DataManager.Instance.m_currentCommander;
+        if (commander == null || commander.HasPermanentProduct(IAPManager.PRODUCT_PERM_HULL_HEALTH) == false) return 0f;
+        return IAPManager.k_permHullHealthBonus;
+    }
+
+    // 최종값 = (원본 + 고정 가산) × 배율 — ModuleHull 최대체력과 같은 순서, 원본 대비 증가분을 녹색 diff로 표시
+    private static ShipStatRowEntry MakeNumericStatWithFlatBonus(string label, float value, float flatBonus, float buffMultiplier)
+    {
+        float valueWithBonus = value + flatBonus;
+        float finalValue = valueWithBonus * buffMultiplier;
+        bool hasBuff = flatBonus != 0f || buffMultiplier != 1f;
+        string buffDiffText = hasBuff == true ? BuildBuffDiffText(finalValue, value) : null;
+        return new ShipStatRowEntry { label = label, value = finalValue, isNumericValue = true, compareValue = finalValue, hasCompareValue = true, buffDiffText = buffDiffText };
+    }
+
     private static ShipStatRowEntry MakeNumericStat(string label, float value, float buffMultiplier = 1f)
     {
         float finalValue = value * buffMultiplier;

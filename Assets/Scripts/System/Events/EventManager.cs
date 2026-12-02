@@ -507,6 +507,12 @@ public static class EventManager
     public static void Subscribe_VipStatusChanged(Action callback)   { OnVipStatusChanged += callback; }
     public static void Unsubscribe_VipStatusChanged(Action callback) { OnVipStatusChanged -= callback; }
 
+    // 일반 IAP 상품 지급 반영 완료(업적포인트 묶음/영구 상품) — 상점 UI의 보유/가격 표시 갱신용
+    public static event Action OnIapPurchaseApplied;
+    public static void TriggerIapPurchaseApplied() { OnIapPurchaseApplied?.Invoke(); }
+    public static void Subscribe_IapPurchaseApplied(Action callback)   { OnIapPurchaseApplied += callback; }
+    public static void Unsubscribe_IapPurchaseApplied(Action callback) { OnIapPurchaseApplied -= callback; }
+
     // 안 읽은 공지 유무 변경 (NoticeManager가 목록 조회/읽음 처리 후 발행) — 공지 버튼 레드닷
     public static event Action<bool> OnNoticeUnreadChanged;
     public static void Trigger_NoticeUnreadChanged(bool hasUnread) { OnNoticeUnreadChanged?.Invoke(hasUnread); }

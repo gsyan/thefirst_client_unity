@@ -767,6 +767,26 @@ public class UIManager : MonoSingleton<UIManager>
         popup.ShowPopupRedeemCode(onClose: () => CloseTopPopup(EPopupLayer.Normal));
     }
 
+    // 상점 팝업 — 상단 VIP, 하단 영구 상품 3종(UIVipButton에서 오픈)
+    public void ShowShopPopup()
+    {
+        UIPopupShop popup = GetOrCreatePopup<UIPopupShop>("UIPopupShop", EPopupLayer.Normal);
+        if (popup == null) return;
+
+        ReplacePopup(popup, EPopupLayer.Normal);
+        popup.ShowPopupShop(onClose: () => CloseTopPopup(EPopupLayer.Normal));
+    }
+
+    // 업적포인트 구매 팝업 — 업적 화면의 + 버튼에서 오픈
+    public void ShowAchievementPointShopPopup()
+    {
+        UIPopupAchievementPointShop popup = GetOrCreatePopup<UIPopupAchievementPointShop>("UIPopupAchievementPointShop", EPopupLayer.Normal);
+        if (popup == null) return;
+
+        ReplacePopup(popup, EPopupLayer.Normal);
+        popup.ShowPopupAchievementPointShop(onClose: () => CloseTopPopup(EPopupLayer.Normal));
+    }
+
     // 함선 로드아웃 슬롯의 모듈 레벨업 팝업(UIShipLoadoutEditorView의 ManageButton에서 오픈) — 업적포인트 기반 아키타입단위 영구강화(M6)
     // onClosed: 팝업이 닫힌 뒤 호출(레벨업으로 바뀐 값을 호출 화면이 다시 그릴 때 사용) — 필요 없으면 null
     public void ShowModuleReinforcePopup(string hullArchetype, EModuleType moduleType, int slotIndex, System.Action onClosed = null)

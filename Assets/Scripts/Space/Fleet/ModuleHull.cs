@@ -909,13 +909,27 @@ public class ModuleHull : ModuleBase
         return healedAmount;
     }
 
+    // 영구 상품 perm_hull_health 체력 가산 — 내 함대의 첫 바디(함선당 1회)에만, PVP 전투 중에는 제외(탐사 전투 전용)
+    private float GetIapHullHealthBonus()
+    {
+        if (m_ownerFleet == null || m_ownerFleet.m_fleetSource != EFleetSource.fleet_source_player) return 0f;
+        if (m_ownerFleet.m_fleetState == EUnitState.BattlePvp) return 0f;
+        if (GetModuleHullIndex() != 0) return 0f;
+
+        Commander commander = DataManager.Instance.m_currentCommander;
+        if (commander == null || commander.HasPermanentProduct(IAPManager.PRODUCT_PERM_HULL_HEALTH) == false) return 0f;
+        return IAPManager.k_permHullHealthBonus;
+    }
+
     // 보상카드 지속버프 배율이 바뀔 때마다(카드 선택/런 종료 초기화) 호출 — 이 바디의 체력과 하위 무기 모듈들을 모두 갱신
     public void RefreshRewardCardBuff()
     {
         float oldHealthMax = m_healthMax;
-        // 최대체력 = 원본 × 보상카드 배율 × 아키타입 패시브 배율(체력 +N%, 함대 범위는 그 아키타입 함선이 살아있을 때만)
+        // 최대체력 = (원본 + 영구상품 체력 가산) × 보상카드 배율 × 아키타입 패시브 배율(체력 +N%, 함대 범위는 그 아키타입 함선이 살아있을 때만)
         float passiveHealthMultiplier = 1f + GetPassiveEffect(HullArchetypePassiveEffects.k_shipHealthPercent) / 100f;
-        m_healthMax = m_baseHealthMax * GetRewardCardBuffMultiplier(ECardEffectType.Buff_ShipHealth) * passiveHealthMultiplier;
+        float iapHealthBonus = GetIapHullHealthBonus();
+        float baseHealthWithIap = m_baseHealthMax + iapHealthBonus;
+        m_healthMax = baseHealthWithIap * GetRewardCardBuffMultiplier(ECardEffectType.Buff_ShipHealth) * passiveHealthMultiplier;
         // 최대체력이 늘어난 만큼 현재체력도 같이 늘려줌(그 자리에서 즉시 회복은 아님). 지원 함선 파괴 등으로 최대체력이 줄면 현재체력은 최대치로만 잘라내고 깎지 않음(체력 0으로 죽는 일 방지)
         float healthMaxDelta = m_healthMax - oldHealthMax;
         if (healthMaxDelta > 0f)

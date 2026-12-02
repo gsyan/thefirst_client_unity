@@ -22,7 +22,7 @@ public class RewardCardSessionState
         m_purchaseCounts.Clear();
     }
 
-    // 이번 런에서 이 cardId를 지금까지 구매한 횟수(0부터 시작) — 가격 계산(baseMineralCost + mineralCostStep * 구매횟수)에 사용
+    // 이번 런에서 이 cardId를 지금까지 구매한 횟수(0부터 시작) — 가격 계산(ComputeCost)의 구매 단계로 사용
     public int GetPurchaseCount(string cardId)
     {
         int count;
@@ -34,10 +34,18 @@ public class RewardCardSessionState
         m_purchaseCounts[cardId] = GetPurchaseCount(cardId) + 1;
     }
 
-    // 이 카드의 다음 구매 비용 — baseMineralCost에 지금까지 구매 횟수만큼 mineralCostStep을 더함(구매할수록 비싸짐)
+    // 이 카드의 다음 구매 비용 — 지금까지 구매 횟수를 구매 단계로 ComputeCost(구매할수록 비싸짐)
     public int GetCurrentCost(RewardCardData card)
     {
-        return card.baseMineralCost + card.mineralCostStep * GetPurchaseCount(card.cardId);
+        return ComputeCost(card, GetPurchaseCount(card.cardId));
+    }
+
+    // purchaseIndex번째(0부터) 구매 가격 — 기본가 + 증가분 × n(n+3)/2 (기본가·증가분 100이면 100,300,600,1000…)
+    // 서버 GameDataService.RewardCardEntry.computeCost와 반드시 동일하게 유지(서버가 이 가격으로 검증/차감)
+    public static int ComputeCost(RewardCardData card, int purchaseIndex)
+    {
+        int stepMultiplier = purchaseIndex * (purchaseIndex + 3) / 2;
+        return card.baseMineralCost + card.mineralCostStep * stepMultiplier;
     }
 
     // 즉시효과(isPersistent == false) 카드는 여기 누적하지 않음 — 선택 즉시 별도 처리(회복 등)로 소모됨
@@ -115,7 +123,7 @@ public class RewardCardSessionState
             if (card.isPersistent == true)
             {
                 float? appliedValue = card.effectType == ECardEffectType.Buff_MineralFlatBonus
-                    ? card.baseMineralCost + card.mineralCostStep * purchaseIndexAtThatTime
+                    ? ComputeCost(card, purchaseIndexAtThatTime)
                     : (float?)null;
                 ApplyCard(card, appliedValue);
             }

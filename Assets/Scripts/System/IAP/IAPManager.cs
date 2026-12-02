@@ -9,12 +9,31 @@ public class IAPManager : MonoSingleton<IAPManager>
 {
     public const string PRODUCT_VIP = "vip_month";
 
+    // 일반 상품 — Play Console 상품 ID, 서버 IapProducts와 동일해야 함
+    public const string PRODUCT_AP_500 = "ap_500";
+    public const string PRODUCT_AP_1000 = "ap_1000";
+    public const string PRODUCT_AP_5000 = "ap_5000";
+    public const string PRODUCT_AP_10000 = "ap_10000";
+    public const string PRODUCT_PERM_HULL_HEALTH = "perm_hull_health";
+    public const string PRODUCT_PERM_RESOURCE_X2 = "perm_resource_x2";
+    public const string PRODUCT_PERM_REROLL_MAX = "perm_reroll_max";
+
+    public static readonly string[] k_achievementPointProducts = { PRODUCT_AP_500, PRODUCT_AP_1000, PRODUCT_AP_5000, PRODUCT_AP_10000 };
+    public static readonly int[] k_achievementPointAmounts = { 500, 1000, 5000, 10000 };
+    public static readonly string[] k_permanentProducts = { PRODUCT_PERM_HULL_HEALTH, PRODUCT_PERM_RESOURCE_X2, PRODUCT_PERM_REROLL_MAX };
+
+    public const int k_permHullHealthBonus = 500;  // perm_hull_health — 함선 기본 체력 가산(탐사 전투만)
+    public const int k_permRerollMaxBonus = 10;    // perm_reroll_max — 리롤 최대 보유 가산(서버 IapProducts.PERM_REROLL_MAX_BONUS와 동일)
+
     private IProductService m_productService;
     private IPurchaseService m_purchaseService;
 
     private Action<bool, string> m_onVipPurchaseComplete;
     private PendingOrder m_pendingOrder;
     private DateTime? m_vipExpiry;          // UTC, null이면 VIP 아님
+
+    private Action<bool, ServerErrorCode> m_onProductPurchaseComplete;              // 상점에서 누른 일반 상품 결제 결과
+    private readonly List<PendingOrder> m_deferredProductOrders = new List<PendingOrder>(); // 로그인 전에 재전달된 미완료 결제 — 로그인 후 처리
 
     protected override void OnInitialize()
     {
@@ -60,6 +79,11 @@ public class IAPManager : MonoSingleton<IAPManager>
         {
             new ProductDefinition(PRODUCT_VIP, ProductType.Consumable)
         };
+        for (int i = 0; i < k_achievementPointProducts.Length; i++)
+            productDefs.Add(new ProductDefinition(k_achievementPointProducts[i], ProductType.Consumable));
+        // 영구 상품도 스토어에는 소모성으로 등록 — 보유 여부는 서버가 게임 계정별로 판정(비소모성이면 Google 계정당 1회로 막혀 같은 Google 계정의 다른 게임 계정이 못 삼)
+        for (int i = 0; i < k_permanentProducts.Length; i++)
+            productDefs.Add(new ProductDefinition(k_permanentProducts[i], ProductType.Consumable));
         m_productService.FetchProducts(productDefs);
     }
 
@@ -98,10 +122,121 @@ public class IAPManager : MonoSingleton<IAPManager>
     // 스토어에서 현지화된 가격 문자열 반환 (예: "$4.99", "₩6,500")
     public string GetVipLocalizedPrice()
     {
+        return GetLocalizedPrice(PRODUCT_VIP);
+    }
+
+    public string GetLocalizedPrice(string productId)
+    {
         if (m_productService == null) return string.Empty;
-        Product product = m_productService.GetProductById(PRODUCT_VIP);
+        Product product = m_productService.GetProductById(productId);
         if (product == null) return string.Empty;
         return product.metadata.localizedPriceString;
+    }
+
+    // 일반 상품 결제 시작 — 에디터는 스토어 없이 서버("Editor" 플랫폼, 개발/테스트 서버 전용)로 바로 지급 요청
+    public void PurchaseProduct(string productId, Action<bool, ServerErrorCode> onComplete)
+    {
+#if UNITY_EDITOR
+        SendProductPurchaseToServer(productId, "", "Editor", null, onComplete);
+#else
+        if (m_purchaseService == null)
+        {
+            Debug.LogWarning("[IAPManager] Store 초기화 안 됨");
+            InvokeProductCallback(onComplete, false, ServerErrorCode.SUCCESS);
+            return;
+        }
+        Product product = m_productService.GetProductById(productId);
+        if (product == null)
+        {
+            Debug.LogWarning($"[IAPManager] 상품을 찾을 수 없음 productId={productId}");
+            InvokeProductCallback(onComplete, false, ServerErrorCode.SUCCESS);
+            return;
+        }
+        m_onProductPurchaseComplete = onComplete;
+        m_purchaseService.PurchaseProduct(product);
+#endif
+    }
+
+    // 로그인 후 호출 — 로그인 전에 재전달돼 보관해 둔 미완료 결제를 서버에 보내 지급/확정
+    public void ProcessDeferredProductOrders()
+    {
+        if (m_deferredProductOrders.Count == 0) return;
+
+        List<PendingOrder> orders = new List<PendingOrder>(m_deferredProductOrders);
+        m_deferredProductOrders.Clear();
+        for (int i = 0; i < orders.Count; i++)
+            HandleProductPendingOrder(orders[i]);
+    }
+
+    private string GetOrderProductId(PendingOrder pendingOrder)
+    {
+        var cartItems = pendingOrder.CartOrdered.Items();
+        if (cartItems == null) return null;
+        foreach (var item in cartItems)
+            return item.Product.definition.id;
+        return null;
+    }
+
+    private void HandleProductPendingOrder(PendingOrder pendingOrder)
+    {
+        string productId = GetOrderProductId(pendingOrder);
+        if (string.IsNullOrEmpty(productId) == true) return;
+
+        // 로그인 전(앱 시작 직후 재전달)이면 인증이 없어 서버 호출 불가 — 로그인 후 ProcessDeferredProductOrders에서 처리
+        bool isLoggedIn = DataManager.Instance != null && DataManager.Instance.m_currentCommander != null;
+        if (isLoggedIn == false)
+        {
+            m_deferredProductOrders.Add(pendingOrder);
+            return;
+        }
+
+#if UNITY_ANDROID
+        string platform = "GooglePlay";
+#elif UNITY_IOS
+        string platform = "AppleAppStore";
+#else
+        string platform = "Unknown";
+#endif
+        Action<bool, ServerErrorCode> onComplete = m_onProductPurchaseComplete;
+        m_onProductPurchaseComplete = null;
+        SendProductPurchaseToServer(productId, pendingOrder.Info.Receipt, platform, pendingOrder, onComplete);
+    }
+
+    private static void InvokeProductCallback(Action<bool, ServerErrorCode> callback, bool ok, ServerErrorCode errorCode)
+    {
+        if (callback == null) return;
+        callback.Invoke(ok, errorCode);
+    }
+
+    // 서버 지급 성공 시에만 스토어 결제를 확정 — 실패하면 확정하지 않아 다음 실행 때 재전달되거나(네트워크 오류), 스토어가 자동 환불함(이미 보유 등)
+    private void SendProductPurchaseToServer(string productId, string receipt, string platform, PendingOrder pendingOrder, Action<bool, ServerErrorCode> onComplete)
+    {
+        IapPurchaseRequest request = new IapPurchaseRequest { productId = productId, receipt = receipt, platform = platform };
+        NetworkManager.Instance.PurchaseIapProduct(request, response =>
+        {
+            if (response == null)
+            {
+                Debug.LogError($"[IAPManager] PurchaseIapProduct 서버 응답 null productId={productId}");
+                InvokeProductCallback(onComplete, false, ServerErrorCode.SUCCESS);
+                return;
+            }
+
+            ServerErrorCode errorCode = (ServerErrorCode)response.errorCode;
+            bool ok = errorCode == ServerErrorCode.SUCCESS && response.data != null;
+            Debug.Log($"[IAPManager] PurchaseIapProduct 응답 productId={productId} errorCode={errorCode}");
+            if (ok == true)
+            {
+                if (DataManager.Instance.m_currentCommander != null)
+                    DataManager.Instance.m_currentCommander.ApplyIapPurchase(response.data);
+                // perm_hull_health 구매 즉시 이미 스폰된 내 함선 최대체력에 반영
+                bool isHullHealthProduct = productId == PRODUCT_PERM_HULL_HEALTH;
+                if (isHullHealthProduct == true && ObjectManager.Instance != null)
+                    ObjectManager.Instance.RefreshRewardCardBuffsOnMyFleet();
+                if (pendingOrder != null && m_purchaseService != null)
+                    m_purchaseService.ConfirmPurchase(pendingOrder);
+            }
+            InvokeProductCallback(onComplete, ok, errorCode);
+        });
     }
 
     public void SetVipExpiry(string isoExpiry)
@@ -171,7 +306,11 @@ public class IAPManager : MonoSingleton<IAPManager>
             }
         }
 
-        if (isVipProduct == false) return;
+        if (isVipProduct == false)
+        {
+            HandleProductPendingOrder(pendingOrder);
+            return;
+        }
 
         m_pendingOrder = pendingOrder;
         string receipt = pendingOrder.Info.Receipt;
@@ -229,5 +368,8 @@ public class IAPManager : MonoSingleton<IAPManager>
         m_onVipPurchaseComplete?.Invoke(false, null);
         m_onVipPurchaseComplete = null;
         m_pendingOrder = null;
+
+        InvokeProductCallback(m_onProductPurchaseComplete, false, ServerErrorCode.SUCCESS);
+        m_onProductPurchaseComplete = null;
     }
 }

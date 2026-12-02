@@ -357,12 +357,61 @@ public class UIPopupRewardCardSelect : UIPopupBase
         if (response.errorCode != 0 || response.data == null)
         {
             Debug.LogError($"[UIPopupRewardCardSelect] PurchaseRewardCard 실패: {response.errorCode}");
-            // 이미 퇴장 연출로 사라진 기존 카드를 그대로 다시 띄움 — 잠금 해제도 재바인딩 시점에 함께 처리
-            RebindCardsAfterExit(m_candidateCardIds);
+            // 서버 상태로 되돌린 뒤 이미 퇴장 연출로 사라진 기존 카드를 그대로 다시 띄움 — 잠금 해제도 재바인딩 시점에 함께 처리
+            ResyncRunStateFromServer();
             return;
         }
 
+        // 광물은 서버가 계산한 가격으로 차감한 값이 권위값 — 클라가 미리 깎은 값과 다르면 맞춤
+        ApplyServerMineralAmount(response.data.mineralAmount);
         RebindCardsAfterExit(response.data.rewardCardCandidates);
+    }
+
+    private void ApplyServerMineralAmount(int serverMineralAmount)
+    {
+        CommanderInfo info = GetCommanderInfo();
+        if (info == null) return;
+        if (info.mineralAmount == serverMineralAmount) return;
+
+        info.mineralAmount = serverMineralAmount;
+        EventManager.Trigger_MineralAmountChanged(info.mineralAmount);
+        if (gameObject.activeInHierarchy == false) return; // 응답 전에 팝업이 닫혔으면 값만 맞추고 UI 갱신은 생략
+
+        RefreshTotalMineralDisplay(true);
+        RefreshCardAffordability();
+    }
+
+    // 구매 실패 시 클라가 미리 반영한 광물/구매 횟수/지속버프를 서버의 진행 중 런 상태로 되돌린 뒤 기존 카드를 다시 띄움 — 즉시효과(회복)는 되돌리지 않음
+    private void ResyncRunStateFromServer()
+    {
+        NetworkManager.Instance.GetActiveZoneRunProgress(new GetActiveZoneRunProgressRequest(), progressResponse =>
+        {
+            if (progressResponse == null || progressResponse.errorCode != 0 || progressResponse.data == null)
+            {
+                Debug.LogError("[UIPopupRewardCardSelect] 구매 실패 후 런 상태 재동기화 실패");
+            }
+            else
+            {
+                RewardCardSessionState sessionState = ObjectManager.Instance.m_rewardCardSessionState;
+                sessionState.Reset();
+                sessionState.ApplyPersistentCardIds(progressResponse.data.purchasedRewardCards);
+                ObjectManager.Instance.RefreshRewardCardBuffsOnMyFleet();
+                ApplyServerMineralAmount(progressResponse.data.mineralAmount);
+            }
+
+            RebindCardsAfterExit(m_candidateCardIds); // 되돌린 구매 횟수 기준으로 가격을 다시 계산해 바인딩
+        });
+    }
+
+    // 리롤 최대 보유 개수 — 설정값 + 영구 상품(perm_reroll_max) 보유 시 추가분(서버 ExplorationService.getRerollChargeMax와 동일)
+    private int GetRerollChargeMax()
+    {
+        int baseMax = DataManager.Instance.m_dataTableConfig.gameSettings.exploration.rewardCardRerollChargeMax;
+        Commander commander = DataManager.Instance.m_currentCommander;
+        bool hasRerollMaxProduct = commander != null && commander.HasPermanentProduct(IAPManager.PRODUCT_PERM_REROLL_MAX) == true;
+        if (hasRerollMaxProduct == true)
+            return baseMax + IAPManager.k_permRerollMaxBonus;
+        return baseMax;
     }
 
     private void OnCloseClicked()
@@ -406,7 +455,7 @@ public class UIPopupRewardCardSelect : UIPopupBase
             }
             else
             {
-                int rerollChargeMax = DataManager.Instance.m_dataTableConfig.gameSettings.exploration.rewardCardRerollChargeMax;
+                int rerollChargeMax = GetRerollChargeMax();
                 m_rerollButtonText.text = $"{label} {m_rerollCharge}/{rerollChargeMax}";
             }
         }
@@ -516,7 +565,7 @@ public class UIPopupRewardCardSelect : UIPopupBase
         if (hasCardCandidates == false) return false;
         if (IAPManager.Instance.IsVipActive() == true) return false;
 
-        int rerollChargeMax = DataManager.Instance.m_dataTableConfig.gameSettings.exploration.rewardCardRerollChargeMax;
+        int rerollChargeMax = GetRerollChargeMax();
         return m_rerollCharge < rerollChargeMax;
     }
 

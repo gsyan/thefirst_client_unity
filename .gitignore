@@ -147,3 +147,10 @@ InitTestScene*.unity*
 /[Aa]ssets/Firebase/Plugins/x86_64/FirebaseCppApp*.bundle.meta
 /[Aa]ssets/Firebase/Plugins/x86_64/FirebaseCppApp*.dll
 /[Aa]ssets/Firebase/Plugins/x86_64/FirebaseCppApp*.dll.meta
+
+# Unity CLI 일회성 빌더/조회 스크립트 — 범용 도구만 커밋
+AgentScripts/*
+!AgentScripts/PrefabInspector.cs
+
+# Unity CLI 화면 캡처 저장 위치(capture --output-path)
+Screenshots/

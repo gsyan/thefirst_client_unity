@@ -348,6 +348,9 @@ public class ObjectManager : MonoSingleton<ObjectManager>
         GameSpeedController.Reset(); // timeScale 및 오디오 피치 복원
         if (myFleet != null)
             myFleet.SetFleetState(EUnitState.Idle);
+        // PVP에서 빠졌던 영구상품 체력 가산을 PVP 종료 후 다시 반영
+        if (isPvp == true)
+            RefreshRewardCardBuffsOnMyFleet();
         SyncBattleFrontRearChangesToServer(myFleet);
         StopEnemySpawning();
         OrderAllAircraftReturn();
@@ -619,6 +622,9 @@ public class ObjectManager : MonoSingleton<ObjectManager>
         PassiveAudit.OnCombatStart(myFleet, enemyFleet);
         myFleet.SetFleetState(battleState);
         enemyFleet.SetFleetState(battleState);
+        // 영구상품 체력 가산(perm_hull_health)은 PVP에서 빠지므로 PVP 상태 진입 직후 최대체력을 다시 계산
+        if (battleState == EUnitState.BattlePvp)
+            RefreshRewardCardBuffsOnMyFleet();
         StartCoroutine(DelayedStartCombat(myFleet,    playerDelay));
         StartCoroutine(DelayedStartCombat(enemyFleet, enemyDelay));
     }
@@ -876,8 +882,10 @@ public class ObjectManager : MonoSingleton<ObjectManager>
 
     // isFront가 바뀐 ship을 이미 조준 중이던 적 함선들만 찾아 타겟을 재탐색시킴 —
     // ApplyRearLastRule은 타겟을 새로 뽑는 시점에만 적용되므로, 이미 락온된 적은 이렇게 찔러주지 않으면 후방으로 뺀 함선을 계속 공격함
+    // ship이 전방이 되면 같은 함대 후방 함선을 조준 중이던 적도 재탐색 — 전방 0대일 때 후방 함선에 락온된 적이 새 전방 함선으로 넘어가게 함
     private void RetargetEnemiesAiming(SpaceShip ship)
     {
+        bool becameFront = ship.m_shipInfo.isFront == true;
         List<SpaceFleet> enemyFleets = GetEnemyFleets();
         for (int i = 0; i < enemyFleets.Count; i++)
         {
@@ -887,7 +895,14 @@ public class ObjectManager : MonoSingleton<ObjectManager>
             for (int j = 0; j < enemyFleet.m_ships.Count; j++)
             {
                 SpaceShip enemyShip = enemyFleet.m_ships[j];
-                if (enemyShip != null && enemyShip.m_targetShip == ship)
+                if (enemyShip == null) continue;
+
+                SpaceShip aimedShip = enemyShip.m_targetShip;
+                if (aimedShip == null) continue;
+
+                bool isAimingToggledShip = aimedShip == ship;
+                bool isAimingRearOfSameFleet = becameFront == true && aimedShip.m_ownerFleet == ship.m_ownerFleet && aimedShip.m_shipInfo.isFront == false;
+                if (isAimingToggledShip == true || isAimingRearOfSameFleet == true)
                     enemyShip.StartFindingTargets();
             }
         }

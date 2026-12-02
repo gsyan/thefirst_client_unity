@@ -116,6 +116,7 @@ public class CommanderInfo
     public bool hasUnclaimedAchievement;  // 완료했지만 아직 안 받은 업적 존재 여부 — 로그인/재접속 시 레드닷 초기값용
     public List<ArchetypeUpgradeInfo> archetypeUpgrades;  // 아키타입단위 영구 모듈강화(M6) 현재 레벨 전체 목록 — 기록이 없는 (아키타입,moduleType) 조합은 레벨 0
     public List<HullArchetypeProgressInfo> hullArchetypePassiveProgress;  // 아키타입 패시브(1~5성, 4단계) 언락 조건 누적 카운터 — 기록이 없는 (아키타입,counterType) 조합은 0
+    public List<string> ownedPermanentProducts;  // 구매한 영구 IAP 상품 ID 목록(perm_hull_health 등) — 효과 적용 여부 판별용
 
 }
 
@@ -901,6 +902,24 @@ public class VipStatusResponse
 {
     public bool isVip;
     public string vipExpiry;            // ISO 8601 UTC, null이면 VIP 아님
+}
+
+[System.Serializable]
+public class IapPurchaseRequest
+{
+    public string productId;  // 스토어 상품 ID(ap_500, perm_hull_health 등) — VIP는 VipPurchaseRequest 사용
+    public string receipt;    // Unity IAP receipt JSON (플랫폼별 원본)
+    public string platform;   // "GooglePlay" | "AppleAppStore" | "Editor"(개발/테스트 서버에서만 영수증 검증 생략)
+}
+
+[System.Serializable]
+public class IapPurchaseResponse
+{
+    public string productId;
+    public int achievementPoint;                 // 지급 반영 후 보유 업적포인트(권위값)
+    public int resourceMax;                      // 지급 반영 후 전투자원 최대치(권위값)
+    public int resource;                         // 지급 반영 후 전투자원 현재치 — 진행 중인 런이 없으면 resourceMax와 동일
+    public List<string> ownedPermanentProducts;  // 지급 반영 후 보유 영구 상품 ID 목록
 }
 
 [System.Serializable]

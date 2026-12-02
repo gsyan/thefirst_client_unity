@@ -20,11 +20,11 @@ MonoBehaviour:
     rarity: 1
     effectType: 0
     isPersistent: 1
-    value1: 0.01
+    value1: 0.1
     value2: 0
     weight: 20
-    baseMineralCost: 50
-    mineralCostStep: 20
+    baseMineralCost: 100
+    mineralCostStep: 100
   - cardId: card_beam_firerate
     nameKey: RewardCard_BeamFireRate_Name
     descKey: RewardCard_BeamFireRate_Desc
@@ -32,11 +32,11 @@ MonoBehaviour:
     rarity: 1
     effectType: 1
     isPersistent: 1
-    value1: 0.01
+    value1: 0.1
     value2: 0
     weight: 20
-    baseMineralCost: 50
-    mineralCostStep: 20
+    baseMineralCost: 100
+    mineralCostStep: 100
   - cardId: card_missile_attack
     nameKey: RewardCard_MissileAttack_Name
     descKey: RewardCard_MissileAttack_Desc
@@ -44,11 +44,11 @@ MonoBehaviour:
     rarity: 1
     effectType: 2
     isPersistent: 1
-    value1: 0.01
+    value1: 0.1
     value2: 0
     weight: 20
-    baseMineralCost: 50
-    mineralCostStep: 20
+    baseMineralCost: 100
+    mineralCostStep: 100
   - cardId: card_missile_firerate
     nameKey: RewardCard_MissileFireRate_Name
     descKey: RewardCard_MissileFireRate_Desc
@@ -56,11 +56,11 @@ MonoBehaviour:
     rarity: 1
     effectType: 3
     isPersistent: 1
-    value1: 0.01
+    value1: 0.1
     value2: 0
     weight: 20
-    baseMineralCost: 50
-    mineralCostStep: 20
+    baseMineralCost: 100
+    mineralCostStep: 100
   - cardId: card_missile_silence
     nameKey: RewardCard_MissileSilence_Name
     descKey: RewardCard_MissileSilence_Desc
@@ -68,11 +68,11 @@ MonoBehaviour:
     rarity: 1
     effectType: 4
     isPersistent: 1
-    value1: 0.01
+    value1: 0.1
     value2: 0
     weight: 20
-    baseMineralCost: 50
-    mineralCostStep: 20
+    baseMineralCost: 100
+    mineralCostStep: 100
   - cardId: card_hangar_attack_to_ship
     nameKey: RewardCard_HangarAttackToShip_Name
     descKey: RewardCard_HangarAttackToShip_Desc
@@ -80,11 +80,11 @@ MonoBehaviour:
     rarity: 1
     effectType: 5
     isPersistent: 1
-    value1: 0.01
+    value1: 0.1
     value2: 0
     weight: 20
-    baseMineralCost: 50
-    mineralCostStep: 20
+    baseMineralCost: 100
+    mineralCostStep: 100
   - cardId: card_hangar_attack_to_fighter
     nameKey: RewardCard_HangarAttackToFighter_Name
     descKey: RewardCard_HangarAttackToFighter_Desc
@@ -92,11 +92,11 @@ MonoBehaviour:
     rarity: 1
     effectType: 6
     isPersistent: 1
-    value1: 0.01
+    value1: 0.1
     value2: 0
     weight: 20
-    baseMineralCost: 50
-    mineralCostStep: 20
+    baseMineralCost: 100
+    mineralCostStep: 100
   - cardId: card_ship_health
     nameKey: RewardCard_ShipHealth_Name
     descKey: RewardCard_ShipHealth_Desc
@@ -104,11 +104,11 @@ MonoBehaviour:
     rarity: 1
     effectType: 7
     isPersistent: 1
-    value1: 0.01
+    value1: 0.1
     value2: 0
     weight: 20
-    baseMineralCost: 50
-    mineralCostStep: 20
+    baseMineralCost: 100
+    mineralCostStep: 100
   - cardId: card_point_rate
     nameKey: RewardCard_PointRate_Name
     descKey: RewardCard_PointRate_Desc
@@ -116,11 +116,11 @@ MonoBehaviour:
     rarity: 1
     effectType: 8
     isPersistent: 1
-    value1: 0.01
+    value1: 0.1
     value2: 0
     weight: 20
-    baseMineralCost: 50
-    mineralCostStep: 20
+    baseMineralCost: 100
+    mineralCostStep: 100
   - cardId: card_health_heal_10per
     nameKey: RewardCard_HealthHeal_Name
     descKey: RewardCard_HealthHeal_Desc

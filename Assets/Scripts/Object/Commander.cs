@@ -119,6 +119,30 @@ public class Commander
         EventManager.TriggerAchievementPointChanged(achievementPoint);
     }
 
+    // 영구 IAP 상품(perm_hull_health 등) 보유 여부
+    public bool HasPermanentProduct(string productId)
+    {
+        if (m_commanderInfo == null || m_commanderInfo.ownedPermanentProducts == null) return false;
+        return m_commanderInfo.ownedPermanentProducts.Contains(productId);
+    }
+
+    // IAP 지급 결과(서버 권위값) 반영 — 업적포인트/전투자원/보유 영구 상품
+    public void ApplyIapPurchase(IapPurchaseResponse data)
+    {
+        if (m_commanderInfo == null || data == null) return;
+
+        m_commanderInfo.ownedPermanentProducts = data.ownedPermanentProducts;
+        UpdateAchievementPoint(data.achievementPoint);
+
+        bool isResourceChanged = m_commanderInfo.resourceMax != data.resourceMax || m_commanderInfo.resource != data.resource;
+        m_commanderInfo.resourceMax = data.resourceMax;
+        m_commanderInfo.resource = data.resource;
+        if (isResourceChanged == true)
+            EventManager.Trigger_ResourceChanged(m_commanderInfo.resource, m_commanderInfo.resourceMax);
+
+        EventManager.TriggerIapPurchaseApplied();
+    }
+
     public bool GetHasUnclaimedAchievement()
     {
         return m_hasUnclaimedAchievement;

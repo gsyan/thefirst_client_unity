@@ -2050,6 +2050,66 @@ MonoBehaviour:
     m_Localized: "Scouting chance +{0:P0} <voffset=6>\u2192</voffset> +{1:P0}"
     m_Metadata:
       m_Items: []
+  - m_Id: 107695855829385216
+    m_Localized: Shop
+    m_Metadata:
+      m_Items: []
+  - m_Id: 107695855900688384
+    m_Localized: Owned
+    m_Metadata:
+      m_Items: []
+  - m_Id: 107695855900688385
+    m_Localized: Buy
+    m_Metadata:
+      m_Items: []
+  - m_Id: 107695855900688386
+    m_Localized: Purchase complete!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 107695855900688387
+    m_Localized: Purchase failed. ({0})
+    m_Metadata:
+      m_Items: []
+  - m_Id: 107695855900688388
+    m_Localized: Reinforced Hulls
+    m_Metadata:
+      m_Items: []
+  - m_Id: 107695855900688389
+    m_Localized: Base health of all ships +{0}\n(exploration battles only)
+    m_Metadata:
+      m_Items: []
+  - m_Id: 107695855900688390
+    m_Localized: Double Battle Resources
+    m_Metadata:
+      m_Items: []
+  - m_Id: 107695855900688391
+    m_Localized: Max battle resources x2.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 107695855900688392
+    m_Localized: Extended Reroll Storage
+    m_Metadata:
+      m_Items: []
+  - m_Id: 107695855900688393
+    m_Localized: Max stored rerolls +{0}
+    m_Metadata:
+      m_Items: []
+  - m_Id: 107695855900688394
+    m_Localized: Buy Achievement Points
+    m_Metadata:
+      m_Items: []
+  - m_Id: 107695855900688395
+    m_Localized: 'Owned: {0}'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 107695855900688396
+    m_Localized: '{0} Achievement Points'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 107695855900688397
+    m_Localized: Instantly receive {0} Achievement Points
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

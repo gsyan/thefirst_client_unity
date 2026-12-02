@@ -23,6 +23,7 @@ public class UIPanelAchievement : UIPanelBase
     [SerializeField] private UIAchievementRow m_rowPrefab;
     [SerializeField] private GameObject m_titleRedDot;
     [SerializeField] private RowLabelValue m_achievementPointRow; // 타이틀 아래 보유 업적포인트 상시 표시
+    [SerializeField] private Button m_achievementPointShopButton; // 보유 업적포인트 옆 + 버튼 — 업적포인트 구매 팝업
     [SerializeField] private Button m_claimAllButton;
     [SerializeField] private TMP_Text m_claimAllButtonText;
     [SerializeField] private Button m_findNextUnclaimedButton;
@@ -74,6 +75,8 @@ public class UIPanelAchievement : UIPanelBase
             m_claimAllButton.onClick.AddListener(OnClaimAllClicked);
         if (m_findNextUnclaimedButton != null)
             m_findNextUnclaimedButton.onClick.AddListener(OnFindNextUnclaimedClicked);
+        if (m_achievementPointShopButton != null)
+            m_achievementPointShopButton.onClick.AddListener(OnAchievementPointShopClicked);
         if (m_tabDailyButton != null)
             m_tabDailyButton.onClick.AddListener(OnTabDailyClicked);
         if (m_tabAchievementButton != null)
@@ -176,6 +179,12 @@ public class UIPanelAchievement : UIPanelBase
     private void OnAchievementPointChanged(int achievementPoint)
     {
         RefreshAchievementPointRow();
+    }
+
+    private void OnAchievementPointShopClicked()
+    {
+        SoundManager.Instance.PlayFX(EFx.Button_Clicked, retrigger: true);
+        UIManager.Instance.ShowAchievementPointShopPopup();
     }
 
     private void RefreshAchievementPointRow()

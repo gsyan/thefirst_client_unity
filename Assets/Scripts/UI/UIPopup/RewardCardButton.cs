@@ -15,6 +15,8 @@ public class RewardCardButton : MonoBehaviour
     [SerializeField] private GameObject m_selectedIndicator; // 구매 처리 중 등 시각 표시용 — 없으면(null) 시각 표시 없이 클릭만 동작
 
     private static readonly Color k_insufficientMineralColor = Color.red;
+    private static readonly Color k_ownedIconColor = new Color(0.35f, 0.35f, 0.35f, 1f); // 보유 상품 아이콘 어둡게
+    private static readonly Color k_ownedTextColor = new Color(0.30f, 0.85f, 0.48f, 1f);  // 보유 표시 초록(보상카드 버프 diff #4CD97B와 같은 계열)
 
     private const float k_enterDuration = 0.28f;
     private const float k_enterFadeRatio = 0.6f; // 등장 시간 중 앞부분 이 비율 동안 알파가 0→1
@@ -27,6 +29,7 @@ public class RewardCardButton : MonoBehaviour
     private System.Action m_onClicked;
     private int m_mineralCost;
     private Color m_defaultMineralCostColor;
+    private FontStyles m_defaultMineralCostFontStyle;
     private CanvasGroup m_canvasGroup;
     private Coroutine m_animCoroutine;
 
@@ -37,7 +40,10 @@ public class RewardCardButton : MonoBehaviour
         m_button.onClick.AddListener(OnClicked);
 
         if (m_mineralCostText != null)
+        {
             m_defaultMineralCostColor = m_mineralCostText.color;
+            m_defaultMineralCostFontStyle = m_mineralCostText.fontStyle;
+        }
 
         m_canvasGroup = GetComponent<CanvasGroup>();
         if (m_canvasGroup == null)
@@ -233,6 +239,18 @@ public class RewardCardButton : MonoBehaviour
     {
         if (m_mineralCostText != null)
             m_mineralCostText.color = isAffordable ? m_defaultMineralCostColor : k_insufficientMineralColor;
+    }
+
+    // 상점 영구 상품 보유 표시 — 아이콘을 어둡게, 비용 자리 텍스트("보유 중")를 초록 굵은 글씨로. false면 기본 모양으로 되돌림
+    public void SetOwnedVisual(bool isOwned)
+    {
+        if (m_iconImage != null)
+            m_iconImage.color = isOwned ? k_ownedIconColor : Color.white;
+        if (m_mineralCostText != null)
+        {
+            m_mineralCostText.color = isOwned ? k_ownedTextColor : m_defaultMineralCostColor;
+            m_mineralCostText.fontStyle = isOwned ? FontStyles.Bold : m_defaultMineralCostFontStyle;
+        }
     }
 
     // 서버 응답을 기다리는 동안 등 구매 가능 여부와 무관한 이유로 버튼 자체를 잠글 때 사용

@@ -309,6 +309,21 @@ UIVipStatus_Benefit_AchievementBonus,,Bonus Achievement Rewards,업적 전용 �
 UIVipStatus_Benefit_BattleSpeed,,Adjustable Battle Speed,전투 배속 조절
 UIVipStatus_PurchaseTitle,,BECOME ADMIRAL,제독 승급
 UIVipStatus_PurchasePrice,,{0} (30-Day Pass),{0} (30일 이용권)
+UIPopupShop_Title,,Shop,상점
+UIPopupShop_Owned,,Owned,보유 중
+UIPopupShop_Buy,,Buy,구매
+UIPopupShop_PurchaseComplete,,Purchase complete!,구매가 완료되었습니다!
+UIPopupShop_PurchaseFailed,,Purchase failed. ({0}),구매에 실패했습니다. ({0})
+UIPopupShop_PermHullHealth_Name,,Reinforced Hulls,강화 선체
+UIPopupShop_PermHullHealth_Desc,,Base health of all ships +{0}\n(exploration battles only),모든 함선 기본 체력 +{0}\n(탐사 전투에만 적용)
+UIPopupShop_PermResourceX2_Name,,Double Battle Resources,전투자원 2배
+UIPopupShop_PermResourceX2_Desc,,Max battle resources x2.,전투자원 최대치 2배.
+UIPopupShop_PermRerollMax_Name,,Extended Reroll Storage,리롤 보유량 증가
+UIPopupShop_PermRerollMax_Desc,,Max stored rerolls +{0},리롤 최대 보유 개수 +{0}
+UIPopupAchievementPointShop_Title,,Buy Achievement Points,업적포인트 구매
+UIPopupAchievementPointShop_Owned,,Owned: {0},보유: {0}
+UIPopupAchievementPointShop_PackName,,{0} Achievement Points,업적포인트 {0}
+UIPopupAchievementPointShop_PackDesc,,Instantly receive {0} Achievement Points,업적포인트 {0}개를 즉시 획득
 UIPopupMessage_Logout,,Are you sure you want to logout?,로그아웃 하시겠습니까?
 UIPopupMessage_LogoutGuest,,Logging out as a guest will permanently delete your account and all data. Continue?,게스트 로그아웃 시 계정과 모든 데이터가 영구 삭제됩니다. 계속하시겠습니까?
 UIPopupMessage_GoogleLink,,Would you like to link your Google account?,구글 계정을 연동하시겠습니까?

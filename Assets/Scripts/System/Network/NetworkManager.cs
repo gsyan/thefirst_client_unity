@@ -1202,6 +1202,11 @@ public class NetworkManager : MonoSingleton<NetworkManager>
         StartCoroutine(RunAsync(() => m_apiClient.PurchaseVipAsync(request), onComplete));
     }
 
+    public void PurchaseIapProduct(IapPurchaseRequest request, System.Action<ApiResponse<IapPurchaseResponse>> onComplete)
+    {
+        StartCoroutine(RunAsync(() => m_apiClient.PurchaseIapProductAsync(request), onComplete));
+    }
+
     public void GetVipStatus(System.Action<ApiResponse<VipStatusResponse>> onComplete)
     {
         StartCoroutine(RunAsync(() => m_apiClient.GetVipStatusAsync(), onComplete, policy: ERequestPolicy.Read));

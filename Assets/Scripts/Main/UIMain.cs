@@ -128,6 +128,8 @@ public class UIMain : UIManager
                     if (response.data.commanderInfo != null)
                     {
                         DataManager.Instance.SetCommanderInfo(response.data.commanderInfo);
+                        // 로그인 전에 재전달돼 보관 중인 미완료 IAP 결제를 이제 서버로 보내 지급/확정
+                        IAPManager.Instance.ProcessDeferredProductOrders();
                     }
                     else
                     {
