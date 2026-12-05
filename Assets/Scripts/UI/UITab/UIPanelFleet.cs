@@ -95,6 +95,7 @@ public class UIPanelFleet : UIPanelBase
             m_statsScrollView.onItemBind = OnStatsItemBind;
 
         EventManager.Subscribe_CommanderLevelChanged(OnCommanderLevelChanged);
+        EventManager.Subscribe_ArchetypeUpgradeChanged(OnArchetypeUpgradeChanged);
         EventManager.Subscribe_MyFleetStateChanged(OnMyFleetStateChanged);
 
         if (m_beamModuleIcons != null) m_beamModuleIcons.SetOnIconClicked(i => OnModuleIconClicked(EModuleType.beam, i));
@@ -127,6 +128,7 @@ public class UIPanelFleet : UIPanelBase
     private void OnDestroy()
     {
         EventManager.Unsubscribe_CommanderLevelChanged(OnCommanderLevelChanged);
+        EventManager.Unsubscribe_ArchetypeUpgradeChanged(OnArchetypeUpgradeChanged);
         EventManager.Unsubscribe_MyFleetStateChanged(OnMyFleetStateChanged);
 
         TutorialManager tutorialManager = TutorialManager.Instance; // 종료 중이면 null
@@ -450,6 +452,12 @@ public class UIPanelFleet : UIPanelBase
     }
 
     private void OnCommanderLevelChanged(int commanderLevel)
+    {
+        RefreshFleetComposition();
+    }
+
+    // 모듈 강화 직후 성능 칸이 새 강화 레벨로 계산되도록 다시 그림 — 강화는 로드아웃 편집 화면 위 팝업에서 일어나 이 패널이 직접 알 수 없음
+    private void OnArchetypeUpgradeChanged()
     {
         RefreshFleetComposition();
     }

@@ -507,6 +507,12 @@ public static class EventManager
     public static void Subscribe_VipStatusChanged(Action callback)   { OnVipStatusChanged += callback; }
     public static void Unsubscribe_VipStatusChanged(Action callback) { OnVipStatusChanged -= callback; }
 
+    // 아키타입 모듈 강화 레벨 변경(Commander.UpdateArchetypeUpgradeLevel) — 함대 관리 성능 칸 등 강화 수치를 보여주는 UI 갱신용
+    public static event Action OnArchetypeUpgradeChanged;
+    public static void TriggerArchetypeUpgradeChanged() { if (OnArchetypeUpgradeChanged != null) OnArchetypeUpgradeChanged.Invoke(); }
+    public static void Subscribe_ArchetypeUpgradeChanged(Action callback)   { OnArchetypeUpgradeChanged += callback; }
+    public static void Unsubscribe_ArchetypeUpgradeChanged(Action callback) { OnArchetypeUpgradeChanged -= callback; }
+
     // 일반 IAP 상품 지급 반영 완료(업적포인트 묶음/영구 상품) — 상점 UI의 보유/가격 표시 갱신용
     public static event Action OnIapPurchaseApplied;
     public static void TriggerIapPurchaseApplied() { OnIapPurchaseApplied?.Invoke(); }

@@ -286,6 +286,8 @@ public class UIPopupModuleReinforce : UIPopupBase
                 commander.UpdateArchetypeUpgradeLevel(m_hullArchetype, m_moduleType, m_slotIndex, response.data.level);
                 commander.UpdateAchievementPoint(response.data.achievementPointRemain);
             }
+            // 이미 생성된 내 함선은 생성 시점 레벨을 들고 있으므로 이 아키타입 함선을 다시 생성해 새 레벨 반영
+            ObjectManager.Instance.RespawnMyFleetShipsOfArchetype(m_hullArchetype);
 
             RefreshDisplay();
         });

@@ -278,11 +278,13 @@ public class Commander
                 ArchetypeUpgradeInfo updated = m_commanderInfo.archetypeUpgrades[i];
                 updated.level = level;
                 m_commanderInfo.archetypeUpgrades[i] = updated;
+                EventManager.TriggerArchetypeUpgradeChanged();
                 return;
             }
         }
 
         m_commanderInfo.archetypeUpgrades.Add(new ArchetypeUpgradeInfo { hullArchetype = hullArchetype, moduleType = moduleType, slotIndex = slotIndex, level = level });
+        EventManager.TriggerArchetypeUpgradeChanged();
     }
 
     // 셀 클리어/존런 정산 응답이 내려준 최신 해금 카운터 전체 목록으로 교체 — null이면 기존 값 유지

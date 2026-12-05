@@ -18,6 +18,9 @@ public class ObjectManager : MonoSingleton<ObjectManager>
     // 전투 종료 처리 중 데미지 차단 플래그
     public bool m_isBattleEnding = false;
 
+    // 전투 중 모듈 강화로 재생성을 미룬 아키타입 — 전투 종료 시 ProcessPendingUpgradeRespawns에서 처리
+    private readonly HashSet<string> m_pendingUpgradeRespawnArchetypes = new HashSet<string>();
+
     // 셀 웨이브 순차 스폰(첫 웨이브 제외 나머지) — StartZoneEnemyWaves로 등록, term 간격으로 스폰하되 현재 웨이브를 먼저 전멸시키면 즉시 다음 웨이브 스폰
     private List<FleetInfo> m_pendingZoneWaves;
     private bool[] m_zoneWaveSpawned;
@@ -351,6 +354,7 @@ public class ObjectManager : MonoSingleton<ObjectManager>
         // PVP에서 빠졌던 영구상품 체력 가산을 PVP 종료 후 다시 반영
         if (isPvp == true)
             RefreshRewardCardBuffsOnMyFleet();
+        ProcessPendingUpgradeRespawns();
         SyncBattleFrontRearChangesToServer(myFleet);
         StopEnemySpawning();
         OrderAllAircraftReturn();
@@ -910,6 +914,48 @@ public class ObjectManager : MonoSingleton<ObjectManager>
 
     // 함대편성 UI(FleetComposition)에서 슬롯 하나에 배치/교체하거나 장착 모듈만 바뀌었을 때 호출 — 그 슬롯의 함선만 파괴/재생성, 나머지 함선은 그대로 유지
     // modules를 생략하면(null) 빈 로드아웃(함체 교체 시 리셋된 값)을 쓰고, 넘기면(모듈 편집 후) 그 실제 장착 구성으로 스탯을 계산함
+    // 아키타입 모듈 강화 직후 호출 — 모듈 수치는 함선 생성 시점에만 강화 레벨을 읽으므로, 그 아키타입의 내 함선을 다시 생성해 새 레벨을 반영
+    // 전투 중에는 재생성하지 않고 전투 종료 시(DelayedEndBattle) 처리. 존 런 중이면 ReplaceMyFleetShipAt이 체력 비율을 유지함
+    public void RespawnMyFleetShipsOfArchetype(string hullArchetype)
+    {
+        SpaceFleet myFleet = GetMyFleet();
+        if (myFleet == null || string.IsNullOrEmpty(hullArchetype) == true) return;
+
+        if (myFleet.m_fleetState.IsBattleState() == true)
+        {
+            m_pendingUpgradeRespawnArchetypes.Add(hullArchetype);
+            return;
+        }
+
+        FleetComposition composition = DataManager.Instance.m_currentFleetComposition;
+        if (composition == null) return;
+
+        DataTableModule moduleTable = DataManager.Instance.m_dataTableModule;
+        List<FleetSlotEntry> placedShips = composition.GetPlacedShips();
+        for (int i = 0; i < placedShips.Count; i++)
+        {
+            FleetSlotEntry entry = placedShips[i];
+            ModuleData hullData = moduleTable.GetModuleDataFromTable(entry.hullSubType);
+            if (hullData == null || hullData.hullArchetype != hullArchetype) continue;
+
+            bool isSpawned = myFleet.m_ships.Exists(s => s != null && s.m_shipInfo.positionIndex == i);
+            if (isSpawned == false) continue;
+
+            ReplaceMyFleetShipAt(i, entry.hullSubType, entry.isFront, entry.modules);
+        }
+    }
+
+    // 전투 중 강화로 미뤄둔 함선 재생성을 처리 — 전투 종료 후 함대가 Idle로 돌아온 뒤 호출
+    private void ProcessPendingUpgradeRespawns()
+    {
+        if (m_pendingUpgradeRespawnArchetypes.Count == 0) return;
+
+        List<string> archetypes = new List<string>(m_pendingUpgradeRespawnArchetypes);
+        m_pendingUpgradeRespawnArchetypes.Clear();
+        for (int i = 0; i < archetypes.Count; i++)
+            RespawnMyFleetShipsOfArchetype(archetypes[i]);
+    }
+
     public void ReplaceMyFleetShipAt(int positionIndex, string hullSubType, bool isFront, ModuleHullInfo modules = null)
     {
         SpaceFleet myFleet = GetMyFleet();

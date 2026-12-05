@@ -30,8 +30,8 @@ MonoBehaviour:
       tacticBeamCost: 10
       tacticMissileCost: 10
       tacticHangerCost: 10
-      tacticShieldCost: 100
-      tacticInterceptorCost: 100
+      tacticShieldCost: 10
+      tacticInterceptorCost: 10
       mineralToResourceRatio: 10
       berserkerThreshold1Percent: 50
       berserkerThreshold2Percent: 30
